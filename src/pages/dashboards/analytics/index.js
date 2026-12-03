@@ -24,6 +24,7 @@ import CappingStatus from 'src/views/dashboards/analytics/CappingStatus'
 import FastTrack2XCard from 'src/views/dashboards/analytics/FastTrack2XCard'
 import PlanV3Overview from 'src/views/plan-v3/PlanV3Overview'
 import { isPlanV3 } from 'src/configs/planV3'
+import { getWithdrawalInfo } from 'src/api/planV3'
 import UserProfileHeader from 'src/views/pages/user-profile/UserProfileHeader'
 
 import { getReferralStats, resetLevelBonusStatus } from 'src/store/apps/levelBonus/levelBonusSlice'
@@ -143,6 +144,27 @@ const AnalyticsDashboard = () => {
   // ── Reload state ─────────────────────────────────────────────────
   const [isRefreshing, setIsRefreshing] = useState(false)
 
+  // ── Plan V3: income, withdrawn and locked old balances ───────────
+  const [v3Info, setV3Info] = useState(null)
+  const [v3Loading, setV3Loading] = useState(isPlanV3)
+
+  const loadV3Info = useCallback(async () => {
+    if (!isPlanV3) return
+    setV3Loading(true)
+    try {
+      const res = await getWithdrawalInfo()
+      setV3Info(res?.data?.data || null)
+    } catch (_) {
+      // keep the previous values
+    } finally {
+      setV3Loading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    loadV3Info()
+  }, [loadV3Info])
+
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true)
     // Reset all status flags back to idle so guards allow re-fetch
@@ -152,10 +174,11 @@ const AnalyticsDashboard = () => {
     await Promise.all([
       dispatch(getReferralStats()),
       dispatch(getNewsBanner()),
+      loadV3Info(),
       ...(currentUser?._id ? [dispatch(getCurrentUser(currentUser._id))] : []),
     ])
     setIsRefreshing(false)
-  }, [dispatch, currentUser?._id])
+  }, [dispatch, currentUser?._id, loadV3Info])
 
   useEffect(() => {
     // Only dispatch if not already loading or loaded
@@ -170,12 +193,28 @@ const AnalyticsDashboard = () => {
     }
   }, [dispatch, bannerStatus])
 
-  const rewards = useMemo(() => [
-    {
+  const rewards = useMemo(() => {
+    const accountStatus = {
       title: 'Account Status',
       worth: '',
       status: capitalizeFirstLetter(currentUser?.status) || 'N/A',
-    },
+    }
+
+    // Plan V3: only earning days and salary pay; old income is shown as locked
+    if (isPlanV3) {
+      return [
+        accountStatus,
+        { title: 'Salary Bonus', worth: referralStatsData?.salaryBonus || 0 },
+        { title: 'Earning Days Income', worth: v3Info?.totalIncome || 0 },
+        { title: 'Total Withdrawal', worth: v3Info?.withdrawn || 0 },
+        { title: 'Available Balance', worth: v3Info?.available || 0 },
+        { title: 'Locked Old Income', worth: v3Info?.lockedIncome || 0 },
+        { title: 'Locked Old Salary', worth: v3Info?.lockedSalary || 0 },
+      ]
+    }
+
+    return [
+    accountStatus,
     { title: 'Staking Bonus', worth: referralStatsData?.stakingRewardBonus || 0 },
     { title: 'Level Bonus', worth: referralStatsData?.referralLevelBonus || 0 },
     { title: 'Salary Bonus', worth: referralStatsData?.salaryBonus || 0 },
@@ -183,7 +222,8 @@ const AnalyticsDashboard = () => {
     { title: 'Total Bonus', worth: referralStatsData?.totalBonus || 0 },
     { title: 'Total Withdrawal', worth: referralStatsData?.totalWithdrawal || 0 },
     { title: 'Available Balance', worth: referralStatsData?.availableBonusBalance || 0 },
-  ], [referralStatsData, currentUser])
+    ]
+  }, [referralStatsData, currentUser, v3Info])
 
   return (
     <Box sx={{ animation: `${fadeInUp} 0.5s ease-out` }}>
@@ -232,7 +272,7 @@ const AnalyticsDashboard = () => {
                   title={reward.title}
                   worth={reward.worth}
                   status={reward.status}
-                  loading={referralStatus === 'loading'}
+                  loading={referralStatus === 'loading' || (isPlanV3 && v3Loading)}
                   featured={featured}
                 />
               </Grid>

@@ -17,6 +17,10 @@ const CARD_META = {
   'Total Bonus': { icon: 'tabler:chart-bar', color: '16,185,129', gradient: 'linear-gradient(135deg, #10B981, #059669)' },
   'Total Withdrawal': { icon: 'tabler:arrow-up-right', color: '0,194,255', gradient: 'linear-gradient(135deg, #00C2FF, #0891B2)' },
   'Available Balance': { icon: 'tabler:wallet', color: '0,229,255', gradient: 'linear-gradient(135deg, #00E5FF, #A855F7)' },
+  // Plan V3
+  'Earning Days Income': { icon: 'tabler:calendar-dollar', color: '16,185,129', gradient: 'linear-gradient(135deg, #10B981, #059669)' },
+  'Locked Old Income': { icon: 'tabler:lock', color: '168,85,247', gradient: 'linear-gradient(135deg, #A855F7, #9333EA)' },
+  'Locked Old Salary': { icon: 'tabler:lock-dollar', color: '245,158,11', gradient: 'linear-gradient(135deg, #F59E0B, #D97706)' },
 }
 
 const getStatusColor = status => {

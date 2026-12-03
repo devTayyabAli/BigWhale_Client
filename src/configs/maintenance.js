@@ -9,7 +9,7 @@
  *   - set the server env var MAINTENANCE_MODE=false and restart the container
  *     (the env var, when set, wins over this constant — no rebuild needed).
  */
-export const MAINTENANCE_ENABLED = true
+export const MAINTENANCE_ENABLED = false
 
 export const MAINTENANCE_PATH = '/maintenance/'
 

@@ -1,3 +1,5 @@
+import { isPlanV3 } from "src/configs/planV3";
+import PlanV3Withdrawal from "src/views/plan-v3/PlanV3Withdrawal";
 // ** MUI Imports
 import Card from "@mui/material/Card";
 import Grid from "@mui/material/Grid";
@@ -884,4 +886,7 @@ const Withdrawal = () => {
   );
 };
 
-export default Withdrawal;
+// Plan V3: rank-share withdrawal + salary + locked old balance.
+const WithdrawalPage = () => (isPlanV3 ? <PlanV3Withdrawal /> : <Withdrawal />);
+
+export default WithdrawalPage;

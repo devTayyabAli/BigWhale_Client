@@ -1,4 +1,6 @@
 // ** BIGWHALE — Signup Page
+import { ethers } from 'ethers'
+import { isPlanV3 } from 'src/configs/planV3'
 import { useEffect, useState, useContext } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useSettings } from 'src/@core/hooks/useSettings.js'
@@ -466,6 +468,14 @@ const Register = () => {
                     </Box>
                   }
                 />
+
+                {/* Plan V3: $5 registration, then a 50 BW stake from the member's wallet */}
+                {isPlanV3 && registrationFee && (
+                  <Typography sx={{ color: 'rgba(200,215,245,0.75)', fontSize: '0.82rem', textAlign: 'center', mb: 2 }}>
+                    Registration: ${Number(ethers.utils.formatEther(registrationFee)).toLocaleString()}. After sign-up,
+                    stake 50 BW from your wallet to start earning. The stake stays locked for life.
+                  </Typography>
+                )}
 
                 {/* Submit */}
                 <NeonButton fullWidth type='submit' disabled={!formik?.isValid || !termsChecked || (Number(availableUSDC) === 0 && isUSDCBlncFetched) || !!loader} sx={{ mb: 2.5 }}>

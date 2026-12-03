@@ -1,3 +1,5 @@
+import { isPlanV3 } from "src/configs/planV3";
+import PlanV3Stake from "src/views/plan-v3/PlanV3Stake";
 // **
 import { useContext } from "react";
 
@@ -712,4 +714,7 @@ const Stake = () => {
   );
 };
 
-export default Stake;
+// Plan V3: lifetime-locked stake; restake only after the earning cap.
+const StakePage = () => (isPlanV3 ? <PlanV3Stake /> : <Stake />);
+
+export default StakePage;

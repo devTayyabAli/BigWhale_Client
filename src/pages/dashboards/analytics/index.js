@@ -22,6 +22,8 @@ import DirectTeam from 'src/views/dashboards/analytics/DirectTeam'
 import DownlineTeam from 'src/views/dashboards/analytics/DownlineTeam'
 import CappingStatus from 'src/views/dashboards/analytics/CappingStatus'
 import FastTrack2XCard from 'src/views/dashboards/analytics/FastTrack2XCard'
+import PlanV3Overview from 'src/views/plan-v3/PlanV3Overview'
+import { isPlanV3 } from 'src/configs/planV3'
 import UserProfileHeader from 'src/views/pages/user-profile/UserProfileHeader'
 
 import { getReferralStats, resetLevelBonusStatus } from 'src/store/apps/levelBonus/levelBonusSlice'
@@ -192,9 +194,9 @@ const AnalyticsDashboard = () => {
           <UserProfileHeader onRefresh={handleRefresh} isRefreshing={isRefreshing} />
         </Grid>
 
-        {/* 2X Fast-Track Viral Status */}
+        {/* Plan V3: earning days + earning cap. Old plan: 2X Fast-Track status */}
         <Grid item xs={12}>
-          <FastTrack2XCard />
+          {isPlanV3 ? <PlanV3Overview /> : <FastTrack2XCard />}
         </Grid>
 
         {/* Wallet & Token */}
@@ -243,11 +245,13 @@ const AnalyticsDashboard = () => {
           <NewsBanner bannerURL={bannerURL} loading={loading} />
         </Grid>
 
-        {/* Capping Status */}
-        <Grid item xs={12}>
-          <SectionHeader icon='tabler:chart-donut' title='Capping Status' subtitle='Your reward cap progress' />
-          <CappingStatus />
-        </Grid>
+        {/* Capping Status (old plan; Plan V3 shows its cap in PlanV3Overview) */}
+        {!isPlanV3 && (
+          <Grid item xs={12}>
+            <SectionHeader icon='tabler:chart-donut' title='Capping Status' subtitle='Your reward cap progress' />
+            <CappingStatus />
+          </Grid>
+        )}
 
         {/* Team Stats */}
         <Grid item xs={12}>

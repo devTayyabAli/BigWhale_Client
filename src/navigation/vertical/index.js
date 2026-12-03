@@ -1,5 +1,21 @@
 // ** BIGWHALE Navigation Config
+import { isPlanV3 } from 'src/configs/planV3'
+
+// Plan V3 has no staking rewards, instant bonus or level income.
+const PLAN_V3_HIDDEN = ['/bonus/staking-reward-bonus', '/bonus/instant-bonus', '/bonus/referral-income-bonus']
+
+const withoutHidden = items =>
+  items
+    .filter(item => !PLAN_V3_HIDDEN.includes(item.path))
+    .map(item => (item.children ? { ...item, children: withoutHidden(item.children) } : item))
+
 const navigation = () => {
+  const items = navigationItems()
+
+  return isPlanV3 ? withoutHidden(items) : items
+}
+
+const navigationItems = () => {
   return [
     {
       icon: 'tabler:smart-home',

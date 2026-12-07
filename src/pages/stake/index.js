@@ -308,17 +308,17 @@ const Stake = () => {
                     <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                       <Icon icon="tabler:bolt" style={{ color: "#00E5FF", fontSize: "1.3rem" }} />
                       <Typography sx={{ fontWeight: 700, fontSize: "0.95rem", color: "#FFFFFF", fontFamily: '"Orbitron", sans-serif' }}>
-                        2X FAST-TRACK VIRAL STAKE (5 BW)
+                        BW FAST-TRACK VIRAL STAKE (50 BW)
                       </Typography>
                     </Box>
                     <Typography sx={{ color: "rgba(200,215,245,0.7)", fontSize: "0.8rem", mt: 0.5 }}>
-                      Fixed 5 BW entry (only amount accepted) • 10 BW paid 24h later once you have 5 directs • Re-stake daily
+                      Fixed 50 BW entry (only amount accepted). 10 BW paid 24 hours later.
                     </Typography>
                   </Box>
                   <Button
                     variant="contained"
                     onClick={() => {
-                      setStakeAmount("5");
+                      setStakeAmount("50");
                       setMinMaxError(null);
                       setError(null);
                     }}
@@ -332,7 +332,7 @@ const Stake = () => {
                       "&:hover": { background: "linear-gradient(135deg, #00C4DB, #5F52E6)" },
                     }}
                   >
-                    Select 5 BW
+                    Select 50 BW
                   </Button>
                 </Box>
               </Grid>
@@ -563,92 +563,9 @@ const Stake = () => {
                 </Box>
               </Box>
             </Box>
-            <Box
-              sx={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                mt: 8,
-              }}
-            >
-              <Typography
-                variant="h5"
-                sx={{ textAlign: "center", mt: 1, mb: 1 }}
-              >
-                <Typography variant="span" sx={{ fontSize: 14 }}>
-                  Minimum:
-                </Typography>
-                <Typography
-                  variant="span"
-                  sx={{ px: 2, color: "#7367f0", fontWeight: 600 }}
-                >
-                  ${stakeLimitInUSDC?.min}
-                </Typography>
-              </Typography>
-              <Typography
-                variant="h5"
-                sx={{ textAlign: "center", mt: 1, mb: 1 }}
-              >
-                <Typography variant="span" sx={{ fontSize: 14 }}>
-                  Maximum:
-                </Typography>
-                <Typography
-                  variant="span"
-                  sx={{ px: 2, color: "#7367f0", fontWeight: 600 }}
-                >
-                  ${stakeLimitInUSDC?.max}
-                </Typography>
-              </Typography>
-              <Typography
-                variant="h5"
-                sx={{ textAlign: "center", mt: 1, mb: 1 }}
-              >
-                <Typography variant="span" sx={{ fontSize: 14 }}>
-                  Staking Bonus:
-                </Typography>
-                <Typography
-                  variant="span"
-                  sx={{ px: 2, color: "#C9A84C", fontWeight: 600 }}
-                >
-                  <AnimatedCounter from={0} to={12} />
-                </Typography>
-              </Typography>
-              <Typography
-                variant="h5"
-                sx={{ textAlign: "center", mt: 1, mb: 1 }}
-              >
-                <Typography variant="span" sx={{ fontSize: 14 }}>
-                  Per day:
-                </Typography>
-                <Typography
-                  variant="span"
-                  sx={{ px: 2, color: "#7367f0", fontWeight: 600 }}
-                >
-                  0.40%
-                </Typography>
-              </Typography>
-              <Typography
-                variant="h5"
-                sx={{ textAlign: "center", mt: 1, mb: 1 }}
-              >
-                <Typography variant="span" sx={{ fontSize: 14 }}>
-                  2X Fast-Track:
-                </Typography>
-                <Typography
-                  variant="span"
-                  sx={{ px: 2, color: "#10B981", fontWeight: 700 }}
-                >
-                  2X (10 BW) per 5 BW stake
-                </Typography>
-                <Typography variant="span" sx={{ fontSize: 11, color: "rgba(200,215,245,0.5)" }}>
-                  (paid once, 24h after stake — requires 5 directs)
-                </Typography>
-              </Typography>
-            </Box>
           </CardContent>
           <Divider sx={{ m: "0 !important" }} />
-          <CardActions>
+          <CardActions sx={{ p: 4 }}>
             <motion.div
               style={{ width: "100%", display: "flex", justifyContent: "center" }}
               animate={
@@ -677,7 +594,21 @@ const Stake = () => {
               <Button
                 fullWidth
                 type="submit"
-                sx={{ mr: 2 }}
+                sx={{
+                  mr: 2,
+                  py: 3.5,
+                  fontSize: "1.2rem",
+                  fontWeight: 800,
+                  letterSpacing: "0.04em",
+                  borderRadius: "14px",
+                  background: "linear-gradient(135deg, #00E5FF, #7367F0)",
+                  color: "#FFFFFF",
+                  boxShadow: "0 6px 22px 0 rgba(0, 229, 255, 0.35)",
+                  "&.Mui-disabled": {
+                    color: "rgba(255,255,255,0.75)",
+                    background: "linear-gradient(135deg, rgba(0,229,255,0.35), rgba(115,103,240,0.35))",
+                  },
+                }}
                 variant="contained"
                 disabled={
                   isApprovekgcTxInProgress ||

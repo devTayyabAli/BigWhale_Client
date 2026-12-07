@@ -8,8 +8,12 @@ import LinearProgress from '@mui/material/LinearProgress'
 import SocketContext from 'src/context/Socket'
 import { useSelector } from 'react-redux'
 import Icon from 'src/@core/components/icon'
+import Link from 'next/link'
+import Button from '@mui/material/Button'
+import { isPlanV3 } from 'src/configs/planV3'
+import { getCapping } from 'src/api/planV3'
 
-const CappingStatusCard = ({ earnAmount = 0, cappingAmount = 0, cappingFormula, cappingPlanLabel }) => {
+const CappingStatusCard = ({ earnAmount = 0, cappingAmount = 0, cappingFormula, cappingPlanLabel, unit = '$', capped = false, restakeAmount = 0 }) => {
   const earn = Number(earnAmount || 0)
   const cap = Number(cappingAmount || 0)
 
@@ -175,7 +179,7 @@ const CappingStatusCard = ({ earnAmount = 0, cappingAmount = 0, cappingFormula, 
               {displayPct}%
             </Typography>
             <Typography sx={{ color: 'rgba(200,215,245,0.45)', fontSize: '0.72rem', mt: 0.3 }}>
-              Earned (${earn.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
+              Earned ({unit === '$' ? '$' : ''}{earn.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{unit === '$' ? '' : ` ${unit}`})
             </Typography>
           </Box>
           <Box
@@ -190,16 +194,85 @@ const CappingStatusCard = ({ earnAmount = 0, cappingAmount = 0, cappingFormula, 
               {displayRemaining}%
             </Typography>
             <Typography sx={{ color: 'rgba(200,215,245,0.45)', fontSize: '0.72rem', mt: 0.3 }}>
-              Cap Limit (${cap.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
+              Cap Limit ({unit === '$' ? '$' : ''}{cap.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{unit === '$' ? '' : ` ${unit}`})
             </Typography>
           </Box>
         </Box>
+
+        {/* Plan V3: cap reached — earning pauses until the member restakes */}
+        {capped && (
+          <Box sx={{ mt: 3, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
+            <Typography sx={{ color: '#FF2E9F', fontSize: '0.8rem', fontWeight: 600 }}>
+              Cap reached. Earnings are paused until you stake {Number(restakeAmount).toLocaleString()} BW again.
+            </Typography>
+            <Button
+              component={Link}
+              href='/stake'
+              variant='contained'
+              size='small'
+              sx={{ background: 'linear-gradient(135deg, #00E5FF, #7367F0)', color: '#FFFFFF', fontWeight: 700, borderRadius: '10px' }}
+            >
+              Stake {Number(restakeAmount).toLocaleString()} BW
+            </Button>
+          </Box>
+        )}
       </CardContent>
     </Card>
   )
 }
 
+// Plan V3: one earning cap for every member (admin-editable, 2000% by
+// default) of their staked BW. Earning days and salary both count; the server
+// pauses payouts at the cap and a new 50 BW stake reopens it.
+const PlanV3CappingStatus = () => {
+  const currentUser = useSelector(state => state?.getCurrentUser?.user?.data)
+  const socket = useContext(SocketContext)
+  const [cap, setCap] = useState(null)
+
+  useEffect(() => {
+    if (!currentUser?._id) return
+    let alive = true
+    const load = () =>
+      getCapping()
+        .then(res => {
+          if (alive) setCap(res?.data?.data || null)
+        })
+        .catch(() => {})
+    const later = () => setTimeout(load, 1500)
+
+    load()
+    const poll = setInterval(load, 5 * 60 * 1000)
+    socket?.on('Stake', later)
+    socket?.on('Withdraw', later)
+
+    return () => {
+      alive = false
+      clearInterval(poll)
+      socket?.off('Stake', later)
+      socket?.off('Withdraw', later)
+    }
+  }, [socket, currentUser?._id])
+
+  const pctLabel = `${cap?.cappingPercentage ?? 2000}%`
+
+  return (
+    <CappingStatusCard
+      earnAmount={cap?.earned || 0}
+      cappingAmount={cap?.capacity || 0}
+      cappingFormula={pctLabel}
+      cappingPlanLabel={`${pctLabel} Cap`}
+      unit='BW'
+      capped={Boolean(cap?.capped)}
+      restakeAmount={cap?.restakeAmount || 50}
+    />
+  )
+}
+
 export default function CappingStatusWrapper() {
+  return isPlanV3 ? <PlanV3CappingStatus /> : <LegacyCappingStatus />
+}
+
+function LegacyCappingStatus() {
   const currentUser = useSelector(state => state?.getCurrentUser?.user?.data)
   const socket = useContext(SocketContext)
   const [earnAmount, setEarnAmount] = useState(0)

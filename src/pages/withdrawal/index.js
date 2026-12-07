@@ -715,7 +715,7 @@ const Withdrawal = () => {
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                         <Icon icon="tabler:shield-check" style={{ color: "#00E5FF", fontSize: "1.2rem" }} />
                         <Typography sx={{ fontWeight: 700, fontSize: "0.9rem", color: "#FFFFFF", fontFamily: '"Orbitron", sans-serif' }}>
-                          2X FAST-TRACK WITHDRAWAL RULES
+                          BW FAST-TRACK WITHDRAWAL RULES
                         </Typography>
                       </Box>
                       <Box

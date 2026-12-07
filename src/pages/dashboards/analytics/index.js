@@ -234,10 +234,15 @@ const AnalyticsDashboard = () => {
           <UserProfileHeader onRefresh={handleRefresh} isRefreshing={isRefreshing} />
         </Grid>
 
-        {/* Plan V3: earning days + earning cap. Old plan: 2X Fast-Track status */}
+        {/* BW Fast-Track card (earning days, rank share). Plan V3 adds the 'Stake 50 BW' activation banner below it */}
         <Grid item xs={12}>
-          {isPlanV3 ? <PlanV3Overview /> : <FastTrack2XCard />}
+          <FastTrack2XCard />
         </Grid>
+        {isPlanV3 && (
+          <Grid item xs={12}>
+            <PlanV3Overview bannerOnly />
+          </Grid>
+        )}
 
         {/* Wallet & Token */}
         <Grid item xs={12}>
@@ -285,13 +290,11 @@ const AnalyticsDashboard = () => {
           <NewsBanner bannerURL={bannerURL} loading={loading} />
         </Grid>
 
-        {/* Capping Status (old plan; Plan V3 shows its cap in PlanV3Overview) */}
-        {!isPlanV3 && (
-          <Grid item xs={12}>
-            <SectionHeader icon='tabler:chart-donut' title='Capping Status' subtitle='Your reward cap progress' />
-            <CappingStatus />
-          </Grid>
-        )}
+        {/* Capping Status (Plan V3: 2000% of staked BW for every member) */}
+        <Grid item xs={12}>
+          <SectionHeader icon='tabler:chart-donut' title='Capping Status' subtitle='Your reward cap progress' />
+          <CappingStatus />
+        </Grid>
 
         {/* Team Stats */}
         <Grid item xs={12}>

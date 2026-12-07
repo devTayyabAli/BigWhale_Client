@@ -29,9 +29,17 @@ const AuthProvider = ({ children }) => {
       const storedToken = typeof window !== 'undefined'
         ? window.localStorage.getItem(authConfig.storageTokenKeyName)
         : null
-      const userData = storedToken
-        ? JSON.parse(localStorage.getItem(authConfig.storageUserDataKeyName))
-        : null
+      // A broken saved session (e.g. "undefined" left after a phone restore)
+      // would throw here and keep the loading screen up forever.
+      let userData = null
+      try {
+        userData = storedToken
+          ? JSON.parse(localStorage.getItem(authConfig.storageUserDataKeyName))
+          : null
+      } catch (_) {
+        localStorage.removeItem(authConfig.storageTokenKeyName)
+        userData = null
+      }
 
       if (storedToken && userData) {
         // Restore session from localStorage — no server round-trip needed

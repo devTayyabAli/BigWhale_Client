@@ -32,7 +32,9 @@ const Stat = ({ label, value, hint }) => (
   </Box>
 )
 
-const PlanV3Overview = () => {
+// bannerOnly: the dashboard shows earning days in the BW Fast-Track card and
+// the cap in the Capping Status card, so only the activation banner is shown.
+const PlanV3Overview = ({ bannerOnly = false }) => {
   const [days, setDays] = useState(null)
   const [cap, setCap] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -77,6 +79,7 @@ const PlanV3Overview = () => {
           </Card>
         </Grid>
       )}
+      {!bannerOnly && (
       <Grid item xs={12} md={6}>
         <Card sx={{ height: '100%' }}>
           <CardContent>
@@ -114,7 +117,9 @@ const PlanV3Overview = () => {
           </CardContent>
         </Card>
       </Grid>
+      )}
 
+      {!bannerOnly && (
       <Grid item xs={12} md={6}>
         <Card sx={{ height: '100%' }}>
           <CardContent>
@@ -174,6 +179,7 @@ const PlanV3Overview = () => {
           </CardContent>
         </Card>
       </Grid>
+      )}
     </Grid>
   )
 }

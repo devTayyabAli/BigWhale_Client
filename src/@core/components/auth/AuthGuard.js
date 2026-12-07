@@ -25,7 +25,10 @@ const AuthGuard = props => {
         return
       }
 
-      if (auth.user === null && !window.localStorage.getItem('userData')) {
+      // No user after loading: go to login. Saved data without a token is a
+      // broken session, so clear it instead of waiting on it forever.
+      if (auth.user === null) {
+        window.localStorage.removeItem('userData')
         if (router.asPath !== '/') {
           router.replace({
             pathname: '/login',

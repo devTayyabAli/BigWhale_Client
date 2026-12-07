@@ -8,7 +8,9 @@ import LinearProgress from '@mui/material/LinearProgress'
 import Chip from '@mui/material/Chip'
 import Grid from '@mui/material/Grid'
 import Link from 'next/link'
+import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
+import { getRewardDays, getWithdrawalInfo } from 'src/api/planV3'
 import Icon from 'src/@core/components/icon'
 
 const bodyText = {
@@ -19,7 +21,29 @@ const FastTrack2XCard = () => {
   const currentUser = useSelector(state => state?.getCurrentUser?.user?.data)
   const referralStats = useSelector(state => state?.levelBonus?.referralStats)
 
-  const is2XUnlocked = Boolean(currentUser?.is2XDailyUnlocked)
+
+  // Earning days still to be paid: grows with each joining, goes down by one
+  // every day a reward is paid.
+  const [availableDays, setAvailableDays] = useState(null)
+  // Rank shares of each withdrawal (admin-editable in Plan Settings).
+  const [rankShares, setRankShares] = useState(null)
+  useEffect(() => {
+    let alive = true
+    getRewardDays()
+      .then(res => {
+        if (alive) setAvailableDays(res?.data?.data || null)
+      })
+      .catch(() => {})
+    getWithdrawalInfo()
+      .then(res => {
+        if (alive) setRankShares(res?.data?.data?.rankUserPercentages || null)
+      })
+      .catch(() => {})
+
+    return () => {
+      alive = false
+    }
+  }, [currentUser?._id])
   // Directs that have STAKED (drives ranks only).
   const stakedDirectCount = Number(referralStats?.fastTrackDirectCount ?? 0)
   // Registered directs, staked or not — this is what unlocks 2X, so the
@@ -29,10 +53,14 @@ const FastTrack2XCard = () => {
     referralStats?.unlockDirectCount ?? referralStats?.activeDirectReferrals ?? 0
   )
   const withdrawalLimit = 10 // every withdrawal is exactly 10 BW
+  const isWithdrawalUsedToday = false // unlimited withdrawals, no 24h window
+  const windowRemainingLabel = ''
   const currentRank = currentUser?.userRankId || null
 
   // Progress towards 5 directs to unlock 2X
-  const unlockTarget = Number(referralStats?.unlockDirectTarget || 5)
+  // New plan: 1 direct qualifies (withdrawals open, Rank 1).
+  const unlockTarget = 1
+  const is2XUnlocked = directCount >= unlockTarget
   const unlockProgress = is2XUnlocked
     ? 100
     : Math.min(100, Math.round((directCount / unlockTarget) * 100))
@@ -53,14 +81,16 @@ const FastTrack2XCard = () => {
 
   const rankInfo = getRankInfo(currentRank)
 
-  // Rolling 24h window since the last CONFIRMED withdrawal (matches server rule)
-  const windowRemainingMs = (() => {
-    if (!currentUser?.lastWithdrawalAt) return 0
-    const elapsed = Date.now() - new Date(currentUser.lastWithdrawalAt).getTime()
-    return Math.max(0, 24 * 60 * 60 * 1000 - elapsed)
-  })()
-  const isWithdrawalUsedToday = false // unlimited withdrawals, no 24h window
-  const windowRemainingLabel = `${Math.floor(windowRemainingMs / 3600000)}h ${Math.ceil((windowRemainingMs % 3600000) / 60000)}m`
+  // New plan: directs needed for Rank 1..7, and the member's share of each
+  // withdrawal per rank (the rest goes to the salary pool).
+  const RANK_DIRECT_TARGETS = [1, 6, 31, 156, 781, 3906, 19531]
+  const DEFAULT_USER_SHARES = [40, 50, 60, 70, 80, 90, 100]
+  const rankIndex = Number(currentRank) || 0
+  const nextTierTarget = rankIndex < 7 ? RANK_DIRECT_TARGETS[rankIndex] : null
+  const userShare = rankIndex > 0
+    ? Number((Array.isArray(rankShares) && rankShares[rankIndex - 1]) ?? DEFAULT_USER_SHARES[rankIndex - 1])
+    : 0
+
 
   return (
     <Card
@@ -137,7 +167,7 @@ const FastTrack2XCard = () => {
                   lineHeight: 1.3,
                 }}
               >
-                2X FAST-TRACK VIRAL ENGINE
+                BW FAST-TRACK VIRAL ENGINE
               </Typography>
               <Typography
                 sx={{
@@ -149,15 +179,16 @@ const FastTrack2XCard = () => {
                   mt: 0.4,
                 }}
               >
-                5 BW stake pays 10 BW once, 24h later. Every withdrawal: 50% auto-restakes, 50% funds Salary. Claim your Salary anytime.
+                50 BW stake pays 10 BW daily, 24h later.
               </Typography>
             </Box>
           </Box>
 
-          {/* Status Badge */}
+          {/* Status Badge + Available Days */}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
           <Chip
             icon={<Icon icon={is2XUnlocked ? 'tabler:check' : 'tabler:lock'} style={{ fontSize: '1rem', color: is2XUnlocked ? '#10B981' : '#FF9F43' }} />}
-            label={is2XUnlocked ? '2X UNLOCKED' : '2X LOCKED'}
+            label={is2XUnlocked ? '2000X UNLOCK' : '2000X LOCKED'}
             sx={{
               fontWeight: 700,
               fontFamily: '"Space Grotesk", sans-serif',
@@ -168,6 +199,32 @@ const FastTrack2XCard = () => {
               py: 0.5,
             }}
           />
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1.5,
+              px: 2,
+              py: 0.75,
+              borderRadius: '12px',
+              background: 'rgba(0,229,255,0.08)',
+              border: '1px solid rgba(0,229,255,0.35)',
+            }}
+          >
+            <Icon icon='tabler:calendar-dollar' style={{ color: '#00E5FF', fontSize: '1.2rem' }} />
+            <Box>
+              <Typography sx={{ ...bodyText, color: 'rgba(200,215,245,0.6)', fontSize: '0.68rem', fontWeight: 600, lineHeight: 1.2 }}>
+                AVAILABLE DAYS
+              </Typography>
+              <Typography sx={{ fontFamily: '"Orbitron", sans-serif', fontWeight: 700, fontSize: '1rem', color: '#00E5FF', lineHeight: 1.3 }}>
+                {availableDays?.remainingDays ?? 0}
+                <Typography component='span' sx={{ ...bodyText, color: 'rgba(200,215,245,0.6)', fontSize: '0.72rem', fontWeight: 500, ml: 1 }}>
+                  ({Number(availableDays?.remainingAmount || 0).toLocaleString()} BW)
+                </Typography>
+              </Typography>
+            </Box>
+          </Box>
+          </Box>
         </Box>
 
         {/* 3 Metric Cards Grid */}
@@ -185,7 +242,7 @@ const FastTrack2XCard = () => {
             >
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
                 <Typography sx={{ ...bodyText, color: 'rgba(200,215,245,0.6)', fontSize: '0.75rem', fontWeight: 600 }}>
-                  5 DIRECTS QUALIFICATION
+                  1 DIRECT QUALIFICATION
                 </Typography>
                 <Icon icon='tabler:users' style={{ color: '#00E5FF', fontSize: '1.1rem' }} />
               </Box>
@@ -220,10 +277,8 @@ const FastTrack2XCard = () => {
               />
               <Typography sx={{ ...bodyText, color: 'rgba(200,215,245,0.45)', fontSize: '0.7rem' }}>
                 {is2XUnlocked
-                  ? 'Qualified. Each 5 BW stake pays 10 BW after 24h'
-                  : directCount >= unlockTarget
-                    ? '2X unlocking, please refresh in a moment'
-                    : `${unlockTarget - directCount} more direct${unlockTarget - directCount === 1 ? '' : 's'} to unlock 2X (staking not required)`}
+                  ? 'Qualified. Each 50 BW stake pays 10 BW after 24h'
+                  : 'Get 1 direct referral to qualify'}
               </Typography>
             </Box>
           </Grid>
@@ -299,65 +354,21 @@ const FastTrack2XCard = () => {
               >
                 {rankInfo.title}
               </Typography>
+              <Typography sx={{ ...bodyText, color: '#10B981', fontSize: '0.8rem', fontWeight: 600, mb: 0.5 }}>
+                User Received: {userShare}% of the daily income
+              </Typography>
               <Typography sx={{ ...bodyText, color: '#00E5FF', fontSize: '0.8rem', fontWeight: 600, mb: 1 }}>
                 Salary share: {rankInfo.pct} of the salary pool
               </Typography>
               <Typography sx={{ ...bodyText, color: 'rgba(200,215,245,0.45)', fontSize: '0.7rem' }}>
-                {rankInfo.next
-                  ? `Next Tier Target: ${rankInfo.next} Staked Direct Members`
+                {nextTierTarget
+                  ? `Next Tier Target: ${nextTierTarget.toLocaleString()} Staked Direct Members`
                   : '🏆 Maximum Rank Achieved!'}
               </Typography>
             </Box>
           </Grid>
         </Grid>
 
-        {/* Action Buttons */}
-        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          <Button
-            component={Link}
-            href='/stake'
-            variant='outlined'
-            startIcon={<Icon icon='tabler:coin' />}
-            sx={{
-              borderColor: 'rgba(0,229,255,0.4)',
-              color: '#00E5FF',
-              ...bodyText,
-              fontWeight: 700,
-              borderRadius: '10px',
-              px: 3,
-              '&:hover': {
-                borderColor: '#00E5FF',
-                background: 'rgba(0,229,255,0.08)',
-              },
-            }}
-          >
-            Stake 5 BW Now
-          </Button>
-
-          <Button
-            component={Link}
-            href='/withdrawal'
-            variant='contained'
-            startIcon={<Icon icon='tabler:wallet' />}
-            disabled={!is2XUnlocked}
-            sx={{
-              background: 'linear-gradient(135deg, #00E5FF, #7367F0)',
-              ...bodyText,
-              color: '#FFFFFF',
-              fontWeight: 700,
-              borderRadius: '10px',
-              px: 3,
-              boxShadow: '0 4px 14px 0 rgba(0, 229, 255, 0.3)',
-              '&:hover': {
-                background: 'linear-gradient(135deg, #00C4DB, #5F52E6)',
-              },
-            }}
-          >
-            {isWithdrawalUsedToday
-              ? `Next in ${windowRemainingLabel}`
-              : is2XUnlocked ? `Withdraw ${withdrawalLimit} BW` : 'Complete 5 Directs to Withdraw'}
-          </Button>
-        </Box>
       </CardContent>
     </Card>
   )

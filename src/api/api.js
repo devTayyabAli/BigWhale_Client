@@ -41,6 +41,17 @@ api.interceptors.response.use(
         });
         isBannedMessageShown = true;
       }
+    } else if (
+      error?.response?.status === 401 &&
+      typeof window !== 'undefined' &&
+      window.localStorage.getItem(authConfig.storageTokenKeyName) &&
+      !window.location.pathname.startsWith('/login')
+    ) {
+      // Saved login is no longer valid (expired, or the server's JWT secret
+      // changed). Without this every card silently shows 0: log in again.
+      window.localStorage.removeItem(authConfig.storageUserDataKeyName);
+      window.localStorage.removeItem(authConfig.storageTokenKeyName);
+      window.location.href = '/login';
     } else {
       error?.response?.data?.message && toast.error(error?.response?.data?.message, {
         duration: 5000,

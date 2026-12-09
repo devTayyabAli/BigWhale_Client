@@ -15,6 +15,10 @@ export const getCapping = () => api.get('/plan-v3/capping', authHeaders())
 /** Rank, share %, available Plan V3 income, salary available, locked old balance. */
 export const getWithdrawalInfo = () => api.get('/plan-v3/withdrawal-info', authHeaders())
 
+/** Before confirming: member share, salary pool part, network fee, paused flag. */
+export const getWithdrawalPreview = amount =>
+  api.get('/plan-v3/withdrawal-preview', { ...authHeaders(), params: { amount } })
+
 /** Gross BW taken from income; the member receives their rank's share. */
 export const createWithdrawal = (userId, amount) =>
   api.post('/withdrawal/', { userId, amount, fiatAmount: amount }, authHeaders())

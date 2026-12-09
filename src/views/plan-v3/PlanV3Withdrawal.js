@@ -13,8 +13,12 @@ import Alert from '@mui/material/Alert'
 import Divider from '@mui/material/Divider'
 import Skeleton from '@mui/material/Skeleton'
 import CircularProgress from '@mui/material/CircularProgress'
+import Dialog from '@mui/material/Dialog'
+import DialogTitle from '@mui/material/DialogTitle'
+import DialogContent from '@mui/material/DialogContent'
+import DialogActions from '@mui/material/DialogActions'
 import CustomTextField from 'src/@core/components/mui/text-field'
-import { getWithdrawalInfo, createWithdrawal, withdrawSalary } from 'src/api/planV3'
+import { getWithdrawalInfo, getWithdrawalPreview, createWithdrawal, withdrawSalary } from 'src/api/planV3'
 
 const bodyText = { fontFamily: '"Space Grotesk", sans-serif' }
 const fmt = n => Number(Number(n || 0).toFixed(6)).toLocaleString()
@@ -39,6 +43,9 @@ const PlanV3Withdrawal = () => {
   const [salaryAmount, setSalaryAmount] = useState('')
   const [busy, setBusy] = useState(false)
   const [salaryBusy, setSalaryBusy] = useState(false)
+  // Confirmation step: what the member gets and what goes to the salary pool
+  const [preview, setPreview] = useState(null)
+  const [previewLoading, setPreviewLoading] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -71,7 +78,8 @@ const PlanV3Withdrawal = () => {
     return null
   })()
 
-  const submit = async () => {
+  // 1. Click "Withdraw": check the amount and show the breakdown first.
+  const openConfirm = async () => {
     const gross = Number(amount)
     if (!Number.isFinite(gross) || gross < (info?.minWithdrawal || 1)) {
       toast.error(`Minimum withdrawal is ${info?.minWithdrawal || 1} BW`)
@@ -83,13 +91,39 @@ const PlanV3Withdrawal = () => {
 
       return
     }
+    setPreviewLoading(true)
+    try {
+      const { data } = await getWithdrawalPreview(gross)
+      const p = data?.data
+      if (p?.paused) {
+        toast.error(p.pausedMessage || 'Withdrawals are paused right now. Please try again later.', { duration: 7000 })
+
+        return
+      }
+      setPreview(p || { grossAmount: gross, userAmount: split.user, poolAmount: split.pool, userPercentage: info?.userPercentage, salaryPercentage: info?.salaryPercentage, networkFee: 0, netToWallet: split.user })
+    } catch (_) {
+      // preview unavailable: still show the split worked out here
+      setPreview({ grossAmount: gross, userAmount: split.user, poolAmount: split.pool, userPercentage: info?.userPercentage, salaryPercentage: info?.salaryPercentage, networkFee: null, netToWallet: null })
+    } finally {
+      setPreviewLoading(false)
+    }
+  }
+
+  // 2. Member confirms: send the withdrawal.
+  const submit = async () => {
+    const gross = Number(preview?.grossAmount ?? amount)
+    setPreview(null)
     setBusy(true)
     try {
       const { data } = await createWithdrawal(userId, gross)
-      toast.success(data?.message || 'Withdrawal sent')
-      setAmount('')
+      if (data?.success === false) {
+        toast.error(data?.message || 'Withdrawal failed', { duration: 7000 })
+      } else {
+        toast.success(data?.message || 'Withdrawal sent', { duration: 7000 })
+        setAmount('')
+      }
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Withdrawal failed')
+      toast.error(err?.response?.data?.message || 'Withdrawal failed', { duration: 7000 })
     } finally {
       setBusy(false)
       load()
@@ -127,6 +161,34 @@ const PlanV3Withdrawal = () => {
 
   return (
     <Grid container spacing={4}>
+      <Dialog open={Boolean(preview)} onClose={() => setPreview(null)} maxWidth='xs' fullWidth>
+        <DialogTitle>Confirm withdrawal</DialogTitle>
+        <DialogContent>
+          <Row label='Withdraw from income' value={`${fmt(preview?.grossAmount)} BW`} strong />
+          <Divider sx={{ my: 2 }} />
+          <Row label={`You receive (${preview?.userPercentage ?? 0}%)`} value={`${fmt(preview?.userAmount)} BW`} />
+          {preview?.networkFee != null && (
+            <Row label='Network fee (from your part)' value={`− ${fmt(preview?.networkFee)} BW`} />
+          )}
+          {preview?.netToWallet != null && (
+            <Row label='Sent to your wallet' value={`≈ ${fmt(preview?.netToWallet)} BW`} strong />
+          )}
+          <Divider sx={{ my: 2 }} />
+          <Row label={`To salary pool (${preview?.salaryPercentage ?? 0}%)`} value={`${fmt(preview?.poolAmount)} BW`} strong />
+          <Typography variant='caption' sx={{ ...bodyText, display: 'block', mt: 2, color: 'text.secondary' }}>
+            The salary pool is shared among salary rank holders. It is not added to your own salary.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button variant='outlined' onClick={() => setPreview(null)}>
+            Cancel
+          </Button>
+          <Button variant='contained' onClick={submit}>
+            Confirm
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       <Grid item xs={12} md={7}>
         <Card>
           <CardHeader title='Withdraw Income' subheader='Your share depends on your rank; the rest goes to the salary pool' />
@@ -170,11 +232,11 @@ const PlanV3Withdrawal = () => {
               fullWidth
               variant='contained'
               sx={{ mt: 4 }}
-              onClick={submit}
-              disabled={Boolean(blockReason) || busy || !(Number(amount) > 0)}
-              startIcon={busy ? <CircularProgress size={18} color='inherit' /> : null}
+              onClick={openConfirm}
+              disabled={Boolean(blockReason) || busy || previewLoading || !(Number(amount) > 0)}
+              startIcon={busy || previewLoading ? <CircularProgress size={18} color='inherit' /> : null}
             >
-              {busy ? 'Processing…' : 'Withdraw'}
+              {busy ? 'Processing…' : previewLoading ? 'Checking…' : 'Withdraw'}
             </Button>
             <Typography variant='caption' sx={{ ...bodyText, display: 'block', mt: 2, color: 'text.secondary' }}>
               Minimum {info?.minWithdrawal || 1} BW.
